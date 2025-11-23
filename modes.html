@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Player Chain — Modalità</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page center">
+    <h1 class="title">Scegli la modalità</h1>
+    <p class="subtitle">Giocatore: <strong id="nameLabel"></strong> — Campionato: <strong id="leagueLabel"></strong></p>
+
+    <div class="modes">
+      <button class="btn mode" data-mode="classic">Classica — 60s</button>
+      <button class="btn mode" data-mode="multiplayer">Multiplayer 1v1 — 60s a testa</button>
+      <button class="btn mode" data-mode="sudden">Sudden Death — 1 errore = fine</button>
+      <button class="btn mode" data-mode="training">Allenamento — tempo libero</button>
+    </div>
+
+    <div class="row">
+      <button id="backHome" class="btn secondary">← Indietro</button>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    // show chosen name/league
+    document.getElementById('nameLabel').textContent = localStorage.getItem('pc_playerName') || 'Player';
+    const league = localStorage.getItem('pc_league') || '—';
+    document.getElementById('leagueLabel').textContent = league;
+
+    // bind mode buttons
+    document.querySelectorAll('.mode').forEach(btn=>{
+      btn.addEventListener('click', ()=> {
+        const mode = btn.dataset.mode;
+        localStorage.setItem('pc_mode', mode);
+        location.href = 'play.html';
+      });
+    });
+    document.getElementById('backHome').addEventListener('click', ()=> location.href='index.html');
+  </script>
+</body>
+</html>

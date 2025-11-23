@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Classifica</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+  <main class="page center">
+    <h1 class="title">Classifica Locale</h1>
+    <ol id="leaderboardList" class="leaderboard"></ol>
+    <div class="row">
+      <button onclick="clearLeaderboard()" class="btn danger">Pulisci classifica</button>
+      <button onclick="location.href='index.html'" class="btn secondary">← Menu</button>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script> document.addEventListener('DOMContentLoaded', ()=> renderLeaderboardPage() ); </script>
+</body>
+</html>

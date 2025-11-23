@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Player Chain — Gioca</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+
+    <header class="game-header">
+      <div>
+        <div class="muted">Giocatore</div>
+        <div id="playerLabel" class="strong">Guest</div>
+      </div>
+      <div>
+        <div class="muted">Modalità</div>
+        <div id="modeLabel" class="strong">classic</div>
+      </div>
+      <div>
+        <div class="muted">Campionato</div>
+        <div id="leagueLabel" class="strong">serieA</div>
+      </div>
+    </header>
+
+    <section class="game-card center">
+      <div class="current-player-box">
+        <div class="muted">Giocatore attuale</div>
+        <div id="currentPlayer" class="current-player">—</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <div class="muted">Tempo</div>
+          <div id="timer" class="big">60</div>
+        </div>
+        <div class="stat">
+          <div class="muted">Punteggio</div>
+          <div id="score" class="big">0</div>
+        </div>
+        <div class="stat">
+          <div class="muted">Record</div>
+          <div id="best" class="big">0</div>
+        </div>
+      </div>
+
+      <input id="playerInput" class="input" placeholder="Scrivi il giocatore..." autocomplete="off"/>
+      <div class="row">
+        <button id="submitBtn" class="btn primary">Invia</button>
+        <button id="passBtn" class="btn secondary">Passa (<span id="passLeft">3</span>)</button>
+        <button id="surrenderBtn" class="btn danger">Abbandona</button>
+      </div>
+
+      <p id="message" class="message"></p>
+    </section>
+
+    <div class="bottom-row">
+      <button id="openLeaderboard" class="btn">Classifica</button>
+    </div>
+  </main>
+
+  <div id="gameOverModal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="gameOverTitle" class="gameOverTitle">GAME OVER</h2>
+      <p id="gameOverScore" style="color:white;font-weight:800;font-size:1.2rem;margin-top:8px"></p>
+      <div class="row">
+        <button id="retryBtn" class="btn primary">Rigioca</button>
+        <button id="toHomeBtn" class="btn secondary">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const player = localStorage.getItem('pc_playerName') || 'Guest';
+      const league = localStorage.getItem('pc_league') || 'serieA';
+      const mode = localStorage.getItem('pc_mode') || 'classic';
+      document.getElementById('playerLabel').textContent = player;
+      document.getElementById('leagueLabel').textContent = league;
+      document.getElementById('modeLabel').textContent = mode;
+      initPlay({ player, league, mode });
+    });
+  </script>
+</body>
+</html>

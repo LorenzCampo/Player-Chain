@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Player Chain — Home</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page center">
+
+    <!-- Optional logo (hidden by default) -->
+    <!-- File caricato: /mnt/data/IMG_70AB6555-688E-4762-AEE4-E71F13195DA9.jpeg -->
+    <!-- <img id="logoImg" src="/mnt/data/IMG_70AB6555-688E-4762-AEE4-E71F13195DA9.jpeg" alt="logo" class="logo optional"> -->
+
+    <h1 class="title big-title">PLAYER CHAIN</h1>
+    <p class="subtitle">Scegli campionato, seleziona modalità e costruisci la catena più lunga.</p>
+
+    <!-- Player name (default Guest) -->
+    <input id="playerName" class="input" type="text" placeholder="Guest" value="Guest" maxlength="18"/>
+
+    <!-- League select (solo 3 campionati) -->
+    <select id="leagueSelect" class="select">
+      <option value="">— Scegli campionato —</option>
+      <option value="serieA">🇮🇹 Serie A 2025/26</option>
+      <option value="premier">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League 2025/26</option>
+      <option value="liga">🇪🇸 LaLiga 2025/26</option>
+    </select>
+
+    <!-- Theme chooser -->
+    <select id="themeSelect" class="select">
+      <option value="neon">Neon</option>
+      <option value="red">Red</option>
+      <option value="gold">Gold</option> 
+      <option value="lightning">Lightning</option>
+    </select>
+
+    <!-- Mode buttons -->
+    <div class="modes-grid">
+      <button class="btn mode primary" data-mode="classic">Classica — 60s</button>
+      <button class="btn mode accent"  data-mode="multiplayer">Multiplayer 1v1 — 60s</button>
+      <button class="btn mode warn"    data-mode="sudden">Sudden Death — 1 errore</button>
+      <button class="btn mode alt"     data-mode="training">Allenamento — tempo libero</button>
+    </div>
+
+    <!-- Progress & trophies -->
+    <section class="progress-card">
+      <div class="progress-row">
+        <div>
+          <div class="muted">Livello</div>
+          <div id="levelLabel" class="big">1</div>
+        </div>
+        <div style="flex:1;margin-left:12px">
+          <div class="muted">XP</div>
+          <div class="xp-bar">
+            <div id="xpBarFill" class="xp-fill" style="width:0%"></div>
+          </div>
+        </div>
+        <div style="margin-left:12px">
+          <div class="muted">Trofei</div>
+          <div id="trophyCount" class="big">0</div>
+        </div>
+      </div>
+
+      <div id="trophiesPreview" class="trophies-preview"></div>
+    </section>
+
+    <div class="row">
+      <button id="openSkins" class="btn secondary">Skin</button>
+      <button id="openTrophies" class="btn secondary">Trofei</button>
+      <button id="openLeaderboard" class="btn secondary">Classifica</button>
+    </div>
+
+    <footer class="small muted">Progressi salvati localmente (localStorage).</footer>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // restore saved inputs
+      const savedName = localStorage.getItem('pc_playerName');
+      if (savedName) document.getElementById('playerName').value = savedName;
+      const savedLeague = localStorage.getItem('pc_league');
+      if (savedLeague) document.getElementById('leagueSelect').value = savedLeague;
+      const savedTheme = localStorage.getItem('pc_theme');
+      if (savedTheme) document.getElementById('themeSelect').value = savedTheme;
+
+      // apply theme and bind
+      applyTheme(document.getElementById('themeSelect').value);
+      document.getElementById('themeSelect').addEventListener('change', (e) => {
+        applyTheme(e.target.value);
+        localStorage.setItem('pc_theme', e.target.value);
+      });
+
+      updateHomeProgressUI();
+
+      // mode buttons -> save and open play page
+      document.querySelectorAll('.mode').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const name = document.getElementById('playerName').value.trim() || 'Guest';
+          const league = document.getElementById('leagueSelect').value;
+          if(!league) return alert('Seleziona prima un campionato.');
+          localStorage.setItem('pc_playerName', name);
+          localStorage.setItem('pc_league', league);
+          localStorage.setItem('pc_mode', btn.dataset.mode);
+          location.href = 'play.html';
+        });
+      });
+
+      document.getElementById('openSkins').onclick = ()=> location.href='skins.html';
+      document.getElementById('openTrophies').onclick = ()=> location.href='trophies.html';
+      document.getElementById('openLeaderboard').onclick = ()=> location.href='leaderboard.html';
+    });
+  </script>
+</body>
+</html>
