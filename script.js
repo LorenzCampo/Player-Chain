@@ -1755,6 +1755,7 @@ const players = {
 };
 // =================== FINE CONFIGURAZIONE ===================
 
+
 /* SKINS & TROPHIES (minimal) */
 const SKINS = [
   { id:"default", name:"Default", unlock:{type:"always"} },
@@ -1764,9 +1765,9 @@ const SKINS = [
 
 const TROPHIES = [
   { id:"rookie", name:"Rookie", desc:"10 punti in una partita" },
-  { id:"pro", name:"Pro", desc:"25 punti in una partita" },
-  { id:"elite", name:"Elite", desc:"50 punti in una partita" },
-  { id:"king", name:"King of Chain", desc:"70 punti in una partita" }
+  { id:"pro", name:"Pro", desc:"20 punti in una partita" },
+  { id:"elite", name:"Elite", desc:"30 punti in una partita" },
+  { id:"king", name:"King of Chain", desc:"50 punti in una partita" }
 ];
 
 /* STORAGE KEYS */
@@ -1799,7 +1800,7 @@ function setLeaderboard(arr){ localStorage.setItem(STORAGE.LEADER, JSON.stringif
 function applyTheme(theme){
   document.body.classList.remove('theme-neon','theme-red','theme-gold','theme-lightning');
   if(theme === 'neon') document.body.classList.add('theme-neon');
-  if(theme === 'red')  document.body.classList.add('theme-red');
+  if(theme === 'red')  document.body.classList.add('theme-red');
   if(theme === 'gold') document.body.classList.add('theme-gold');
   if(theme === 'lightning') document.body.classList.add('theme-lightning');
   localStorage.setItem(STORAGE.THEME, theme);
@@ -1854,8 +1855,8 @@ function renderLeaderboardPage(){
 }
 
 /* -------------------------
-   GAME ENGINE
-   ------------------------- */
+    GAME ENGINE
+    ------------------------- */
 let state = {
   player: 'Guest',
   league: 'serieA',
@@ -1866,8 +1867,38 @@ let state = {
   timeLeft: 60,
   timerId: null,
   passesLeft: 3,
-  started:false // indicates if first random already chosen
+  started:false, // indicates if first random already chosen
+
+  // --- NUOVE PROPRIETÀ PER MULTIPLAYER ---
+  player1Score: 0,
+  player2Score: 0,
+  initialMultiplayerTime: 30, // Tempo per ogni turno in Multiplayer
+  currentTurn: 1, // 1 per Player 1, 2 per Player 2
+  isGameOver: false // Impedisce chiamate multiple a endGame
 };
+
+/**
+ * Funzione di utilità per aggiornare l'UI di gioco.
+ * Aggiorna il punteggio e il tempo, e lo stato specifico del Multiplayer.
+ */
+function updateGameUI(){
+    // Aggiorna punteggio e tempo per tutte le modalità
+    document.getElementById('score').textContent = state.score;
+    document.getElementById('timer').textContent = state.timeLeft === Infinity ? (state.mode==='training'?'∞':'—') : state.timeLeft;
+
+    // Aggiorna UI specifica per Multiplayer
+    if (state.mode === 'multiplayer') {
+        // Assumo che tu abbia un elemento con ID 'multiplayerStatus' nel tuo HTML
+        const statusEl = document.getElementById('multiplayerStatus');
+        if (statusEl) {
+            statusEl.innerHTML = `
+                **Turno:** Giocatore ${state.currentTurn}<br>
+                **P1 Score:** ${state.player1Score} | **P2 Score:** ${state.player2Score}
+            `;
+        }
+    }
+}
+
 
 /**
  * initPlay({player, league, mode})
@@ -1877,20 +1908,32 @@ function initPlay({ player, league, mode }) {
   state.league = league || localStorage.getItem(STORAGE.LEAGUE) || 'serieA';
   state.mode = mode || localStorage.getItem(STORAGE.MODE) || 'classic';
   state.usedPlayers = [];
-  state.score = 0;
+  state.score = 0; // Punteggio del giocatore attuale
   state.passesLeft = 3;
   state.started = false;
-  state.timeLeft = (state.mode === 'classic' || state.mode === 'multiplayer') ? 60 : Infinity;
   state.timerId = null;
+  state.isGameOver = false; // Reset
+
+  // Multiplayer-specific reset
+  if (state.mode === 'multiplayer') {
+      state.player1Score = 0;
+      state.player2Score = 0;
+      state.currentTurn = 1;
+      state.timeLeft = state.initialMultiplayerTime; // 30 secondi per turno
+  } else {
+      // Classic / Sudden / Training
+      state.timeLeft = (state.mode === 'classic') ? 60 : Infinity;
+  }
 
   // UI
   document.getElementById('playerLabel').textContent = state.player;
   document.getElementById('modeLabel').textContent = state.mode;
   document.getElementById('leagueLabel').textContent = state.league;
-  document.getElementById('score').textContent = '0';
   document.getElementById('best').textContent = getBest();
   document.getElementById('passLeft').textContent = state.passesLeft;
-  document.getElementById('timer').textContent = state.timeLeft === Infinity ? (state.mode==='training'?'∞':'—') : state.timeLeft;
+  
+  // Aggiorna l'UI iniziale
+  updateGameUI();
 
   // UI bindings
   const submitBtn = document.getElementById('submitBtn');
@@ -1928,15 +1971,56 @@ function startTick(){
   if (state.timeLeft === Infinity) return;
   state.timerId = setInterval(()=>{
     state.timeLeft--;
-    const tEl = document.getElementById('timer');
-    if(tEl) tEl.textContent = state.timeLeft;
-    if(state.timeLeft <= 0) endGame();
+    updateGameUI(); // Aggiorna UI per il tempo
+
+    if(state.timeLeft <= 0) {
+      if (state.mode === 'multiplayer') {
+        startNextPlayerTurn();
+      } else {
+        endGame();
+      }
+    }
   }, 1000);
 }
 
-/* chooseFirstRandomPlayer: used only at game init */
+/**
+ * startNextPlayerTurn: gestisce il cambio di turno in modalità multiplayer
+ */
+function startNextPlayerTurn(){
+    clearInterval(state.timerId);
+
+    // 1. Salva il punteggio del giocatore che ha appena finito
+    if (state.currentTurn === 1) {
+        state.player1Score = state.score;
+        showMessage(`⏱️ Tempo scaduto G1. Punteggio: ${state.player1Score}. Inizia G2!`, 'info');
+        
+        // Prepara il turno 2
+        state.currentTurn = 2;
+        state.score = 0; // Punteggio attuale si azzera per il nuovo giocatore
+        state.timeLeft = state.initialMultiplayerTime; // Reset tempo
+        
+        // Reinizia il gioco con un giocatore casuale
+        state.usedPlayers = []; // I nomi usati vengono azzerati per il secondo giocatore
+        chooseFirstRandomPlayer();
+
+        // Inizia il timer per il Player 2
+        startTick();
+    } else if (state.currentTurn === 2) {
+        // 2. Salva il punteggio del secondo giocatore
+        state.player2Score = state.score;
+        showMessage(`⏱️ Tempo scaduto G2. Punteggio: ${state.player2Score}. Partita terminata!`, 'info');
+
+        // 3. Termina il gioco
+        endGame();
+    }
+    updateGameUI();
+}
+
+
+/* chooseFirstRandomPlayer: used only at game init / turn start */
 function chooseFirstRandomPlayer(){
-  const list = players[state.league] || [];
+  // Nel caso players sia un oggetto, usiamo la chiave della lega
+  const list = players[state.league] || players || []; 
   if(!list.length){
     state.currentPlayer = '—';
     document.getElementById('currentPlayer').textContent = state.currentPlayer;
@@ -1952,7 +2036,7 @@ function chooseFirstRandomPlayer(){
 
 /* findNextByLastChar: returns a candidate or null */
 function findNextByLastChar(name){
-  const list = players[state.league] || [];
+  const list = players[state.league] || players || [];
   if(!name) return null;
   const lastChar = name.slice(-1).toLowerCase();
   const candidates = list.filter(p => p[0].toLowerCase() === lastChar && !state.usedPlayers.includes(p.toLowerCase()));
@@ -1968,7 +2052,7 @@ function handleSubmit(){
 
   const lastChar = (state.currentPlayer || '').slice(-1).toLowerCase();
   const firstChar = raw[0].toLowerCase();
-  const validList = (players[state.league] || []).map(x=>x.toLowerCase());
+  const validList = (players[state.league] || players || []).map(x=>x.toLowerCase());
 
   // SUDDEN
   if(state.mode === 'sudden'){
@@ -2003,7 +2087,9 @@ function handleSubmit(){
     showMessage('Errore: lettera sbagliata o giocatore non valido / già usato','wrong');
     if(state.timeLeft !== Infinity){
       state.timeLeft = Math.max(0, state.timeLeft - 5);
-      document.getElementById('timer').textContent = state.timeLeft;
+      // Non aggiorniamo direttamente il timer qui, lo fa updateGameUI nel tick successivo, 
+      // ma forziamo l'aggiornamento se stiamo per finire.
+      updateGameUI(); 
       if(state.timeLeft <= 0) { endGame(); return; }
     }
   }
@@ -2012,17 +2098,17 @@ function handleSubmit(){
 /* acceptCorrectAnswer: updates state when player submits a valid name */
 function acceptCorrectAnswer(name){
   state.score++;
-  document.getElementById('score').textContent = state.score;
+  updateGameUI(); // Aggiorna punteggio corrente
   showMessage('Corretto! +1','correct');
 
-  // add XP and trophies
+  // add XP and trophies (questo vale sia per Classic che per il turno corrente in Multiplayer)
   addXP(5);
   if(state.score >= 10) awardTrophy('rookie');
-  if(state.score >= 25) awardTrophy('pro');
-  if(state.score >= 50) awardTrophy('elite');
-  if(state.score >= 70) awardTrophy('king');
+  if(state.score >= 20) awardTrophy('pro');
+  if(state.score >= 30) awardTrophy('elite');
+  if(state.score >= 50) awardTrophy('king');
 
-  // bonus time in classic
+  // bonus time in classic (Non in multiplayer)
   if(state.mode === 'classic' && state.timeLeft !== Infinity){
     state.timeLeft += 3;
     document.getElementById('timer').textContent = state.timeLeft;
@@ -2043,7 +2129,7 @@ function handlePass(){
     showMessage('Hai esaurito i pass!','wrong');
     return;
   }
-  const list = players[state.league] || [];
+  const list = players[state.league] || players || [];
   if(!list.length) return;
   state.passesLeft--;
   document.getElementById('passLeft').textContent = state.passesLeft;
@@ -2105,21 +2191,50 @@ function showMessage(txt, cls){
 
 /* endGame */
 function endGame(){
-  clearInterval(state.timerId);
-  // save best
-  setBest(Math.max(state.score, getBest()));
-  // leaderboard
-  const lb = getLeaderboard();
-  const name = localStorage.getItem(STORAGE.PLAYER) || state.player;
-  lb.push({ name, score: state.score, id: uid() });
-  lb.sort((a,b)=> b.score - a.score);
-  setLeaderboard(lb.slice(0,50));
-  // show modal
-  document.getElementById('gameOverTitle').classList.add('gameOverTitle');
-  document.getElementById('gameOverScore').textContent = `Hai fatto ${state.score} punti.`;
-  document.getElementById('gameOverModal').classList.remove('hidden');
-  document.getElementById('retryBtn').onclick = ()=> location.reload();
-  document.getElementById('toHomeBtn').onclick = ()=> location.href = 'index.html';
+    if (state.isGameOver) return;
+    state.isGameOver = true;
+
+    clearInterval(state.timerId);
+
+    let finalScore = state.score;
+    let gameOverMessage = '';
+
+    if (state.mode === 'multiplayer') {
+        // Se si è finito il turno 1 (o per resa/errore) ma non il turno 2
+        if (state.currentTurn === 1) {
+            state.player1Score = state.score;
+        } else if (state.currentTurn === 2) {
+            state.player2Score = state.score;
+        }
+
+        if (state.player1Score > state.player2Score) {
+            gameOverMessage = `🏆 Il Giocatore 1 ha vinto con ${state.player1Score} a ${state.player2Score}!`;
+            finalScore = state.player1Score; // Registra il punteggio del vincitore
+        } else if (state.player2Score > state.player1Score) {
+            gameOverMessage = `🏆 Il Giocatore 2 ha vinto con ${state.player2Score} a ${state.player1Score}!`;
+            finalScore = state.player2Score; // Registra il punteggio del vincitore
+        } else {
+            gameOverMessage = `Pareggio! Entrambi hanno fatto ${state.player1Score} punti.`;
+            finalScore = state.player1Score; // Registra il punteggio di uno dei due
+        }
+    } else {
+        gameOverMessage = `Hai fatto ${state.score} punti.`;
+    }
+
+    // Salvataggio Best Score e Leaderboard (usa il miglior punteggio della sessione)
+    setBest(Math.max(finalScore, getBest()));
+    const lb = getLeaderboard();
+    const name = localStorage.getItem(STORAGE.PLAYER) || state.player;
+    lb.push({ name, score: finalScore, id: uid() });
+    lb.sort((a,b)=> b.score - a.score);
+    setLeaderboard(lb.slice(0,50));
+
+    // show modal
+    document.getElementById('gameOverTitle').classList.add('gameOverTitle');
+    document.getElementById('gameOverScore').textContent = gameOverMessage;
+    document.getElementById('gameOverModal').classList.remove('hidden');
+    document.getElementById('retryBtn').onclick = ()=> location.reload();
+    document.getElementById('toHomeBtn').onclick = ()=> location.href = 'index.html';
 }
 
 /* clear leaderboard */
